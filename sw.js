@@ -1,5 +1,8 @@
-const C = 'siap-gr-v1-3';
-const ASSETS = ['./', './index.html', './auth.js', './manifest.json', './icon.png', './arena.jpg', './crest.jpg'];
+const C = 'siap-gr-v1-4';
+const ASSETS = [
+  './', './index.html', './auth.js', './cloud.js', './vendor/supabase.js',
+  './manifest.json', './icon.png', './arena.jpg', './crest.jpg'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

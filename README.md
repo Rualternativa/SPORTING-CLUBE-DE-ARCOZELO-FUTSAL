@@ -4,62 +4,80 @@ Aplicação web progressiva (PWA) para acompanhamento de guarda-redes de futsal:
 avaliação técnica, tática, competitiva, psicológica e física, registo de jogos
 em tempo real, planos de desenvolvimento individual e relatórios.
 
-Funciona offline depois do primeiro carregamento e guarda os dados no
-`localStorage` do dispositivo.
+Os dados são guardados numa base de dados **PostgreSQL** (Supabase) e
+sincronizados entre dispositivos. A aplicação continua a funcionar sem
+internet, sincronizando quando a ligação regressa.
 
-## Conteúdo
+## Endereço
+
+<https://rualternativa.github.io/SPORTING-CLUBE-DE-ARCOZELO-FUTSAL/>
+
+Para usar no iPad: abrir no Safari e escolher
+**Partilhar → Adicionar ao ecrã principal**.
+
+## Ficheiros
 
 | Ficheiro | Descrição |
 | --- | --- |
 | `index.html` | Aplicação (interface e lógica) |
-| `auth.js` | Autenticação local: login, utilizadores, sessão e painel de super-admin |
+| `auth.js` | Login, perfis, painel de administração e estado de sincronização |
+| `cloud.js` | Ligação ao Supabase: autenticação, gravação e tempo real |
+| `vendor/supabase.js` | Biblioteca Supabase (incluída para funcionar offline) |
 | `sw.js` | Service worker (funcionamento offline) |
-| `manifest.json` | Metadados PWA |
-| `icon.png`, `crest.jpg`, `arena.jpg` | Imagens |
+| `supabase/schema.sql` | Esquema da base de dados (tabelas, RLS, funções) |
+| `manifest.json`, `icon.png`, `crest.jpg`, `arena.jpg` | Metadados e imagens |
 | `LEIA-ME.txt` | Instruções de utilização |
-
-## Publicação
-
-O repositório é servido por **GitHub Pages** a partir do branch `main`
-(pasta raiz):
-
-<https://rualternativa.github.io/SPORTING-CLUBE-DE-ARCOZELO-FUTSAL/>
-
-Para usar no iPad: abrir o endereço no Safari e escolher
-**Partilhar → Adicionar ao ecrã principal**. Abrir uma vez com ligação à
-internet antes de usar offline.
 
 ## Acesso
 
-A aplicação está protegida por um ecrã de início de sessão.
+- **Super-admin inicial:** `rualternativa@gmail.com`
+- A palavra-passe é fornecida em separado e deve ser alterada no primeiro acesso
+  (**Admin → A minha palavra-passe**).
 
-- **Utilizador inicial:** `superadmin`
-- **Palavra-passe inicial:** fornecida em separado (não é publicada no repositório).
+Perfis:
 
-No primeiro acesso, alterar a palavra-passe em **Admin → A minha palavra-passe**.
+| Perfil | Permissões |
+| --- | --- |
+| `super` | Tudo + painel Admin (criar/desativar utilizadores, repor palavras-passe) |
+| `admin` | Usar a aplicação |
+| `pending` | Sem acesso (conta criada mas ainda não autorizada) |
 
-O perfil **super-admin** pode criar utilizadores (treinadores), repor
-palavras-passe, eliminar contas e consultar o registo de acessos.
+## Base de dados
 
-## Segurança
+O esquema está em `supabase/schema.sql` e é **idempotente** (pode ser executado
+novamente). Cria:
 
-- Palavras-passe guardadas apenas como hash **PBKDF2-HMAC-SHA256**
-  (100 000 iterações, salt aleatório de 16 bytes por utilizador).
-- Sessão com expiração por inatividade (30 minutos).
-- Bloqueio temporário após 5 tentativas falhadas.
-- Comparação de hashes em tempo constante.
+- `profiles` — utilizadores e perfis;
+- `club_state` — estado do clube (jogadores, jogos, treinos, avaliações, PDI);
+- `app_config` — código de instalação de uso único.
 
-**Limitação importante:** sendo uma aplicação estática, a autenticação corre
-no browser. Protege contra acessos casuais, mas não substitui autenticação
-num servidor. Para proteção efetiva, colocar o site atrás de
-Cloudflare Access, Netlify Identity ou equivalente.
+Segurança:
 
-## Dados
+- **RLS** ativa em todas as tabelas;
+- `anon` não tem acesso a dados;
+- `authenticated` só lê o próprio perfil; o super-admin lê todos;
+- escritas em `profiles` apenas através de funções `security definer`
+  (`bootstrap_super`, `admin_set_user`);
+- a chave usada no site é a **publishable/anon**, pública por desenho — a
+  autorização é feita pelo RLS, não pela chave.
 
-Os registos ficam no armazenamento local do navegador de cada dispositivo.
-Não há sincronização automática. Exportar cópias de segurança em
-**Dados → Exportar cópia JSON** regularmente.
+## Sincronização
+
+- Gravação automática com *debounce* (~0,6 s) e controlo de versão (`rev`).
+- Em conflito, a última gravação vence e o estado é recarregado.
+- Alterações de outros dispositivos chegam por **Realtime** e são aplicadas
+  sem interromper um campo em edição.
+- Sem rede: o estado fica em `localStorage` e sobe quando a ligação regressa.
+- A sessão permite uso offline até 7 dias no mesmo dispositivo.
+
+## Notas
+
+- Não há eliminação definitiva de contas na aplicação (a API pública não o
+  permite); para apagar, usar Supabase → Authentication → Users.
+- Contas internas (`@siapgr.local`) não recebem email de recuperação; a
+  palavra-passe é alterada pelo próprio após entrar.
+- O ícone é genérico, não o emblema oficial.
 
 ## Versão
 
-1.3 — autenticação de super-admin, gestão de utilizadores e registo de acessos.
+2.0 — base de dados na nuvem, sincronização em tempo real e login no servidor.
