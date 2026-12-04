@@ -1,6 +1,6 @@
 -- ============================================================
--- SIAP-GR · Esquema Supabase
--- Executar uma vez em: SQL Editor → New query → colar → Run
+-- SIAP-GR · Esquema Supabase  (v2)
+-- Executar em: SQL Editor → New query → colar → Run
 -- Idempotente: pode voltar a executar sem perder dados.
 -- ============================================================
 
@@ -10,11 +10,15 @@ create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null default '',
+  email text,
   role text not null default 'pending' check (role in ('super', 'admin', 'pending')),
   active boolean not null default true,
   created_at timestamptz not null default now(),
   last_seen timestamptz
 );
+
+-- migração para instalações anteriores
+alter table public.profiles add column if not exists email text;
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -23,8 +27,12 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'name', ''))
+  insert into public.profiles (id, name, email)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'name', ''),
+    new.email
+  )
   on conflict (id) do nothing;
   return new;
 end;
@@ -35,11 +43,16 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
--- preencher perfis de contas que já existam
-insert into public.profiles (id, name)
-select u.id, coalesce(u.raw_user_meta_data ->> 'name', '')
+-- preencher perfis / emails de contas já existentes
+insert into public.profiles (id, name, email)
+select u.id, coalesce(u.raw_user_meta_data ->> 'name', ''), u.email
 from auth.users u
 on conflict (id) do nothing;
+
+update public.profiles p
+   set email = u.email
+  from auth.users u
+ where u.id = p.id and p.email is null;
 
 -- --------------------- estado da aplicação ---------------------
 create table if not exists public.club_state (
@@ -143,9 +156,13 @@ create policy state_update on public.club_state
   using (public.is_staff())
   with check (public.is_staff());
 
+-- --------------------------- permissões ---------------------------
+-- Sem estes GRANT, o PostgREST devolve 401/42501 mesmo com RLS correto.
+grant select on public.profiles to authenticated;
+grant select, insert, update on public.club_state to authenticated;
+
 -- escritas em profiles apenas através das funções abaixo
 revoke insert, update, delete on public.profiles from anon, authenticated;
-grant select on public.profiles to authenticated;
 
 -- --------------------- RPC: primeiro acesso ---------------------
 create or replace function public.bootstrap_super(p_name text, p_code text)
