@@ -1,0 +1,40 @@
+SIAP-GR 1.3 — SPORTING CLUBE DE ARCOZELO · FUTSAL
+================================================
+
+ACESSO
+------
+A aplicação abre num ecrã de início de sessão. As credenciais são
+fornecidas separadamente pelo responsável — não estão guardadas neste
+ficheiro nem no repositório.
+Depois de entrar, a sessão termina ao fim de 30 minutos sem atividade
+ou ao tocar em "Terminar sessão".
+
+O perfil super-admin tem a página "Admin", onde pode:
+- criar utilizadores (treinadores) e outros super-admins;
+- repor palavras-passe e eliminar utilizadores;
+- alterar a sua própria palavra-passe;
+- consultar o registo dos últimos acessos.
+
+Recomenda-se alterar a palavra-passe inicial logo no primeiro acesso
+(Admin > "A minha palavra-passe").
+
+UTILIZAÇÃO
+----------
+Publicar todos os ficheiros juntos num alojamento estático HTTPS.
+Abrir o endereço no Safari do iPad, tocar em Partilhar > Adicionar ao
+ecrã principal. Abrir uma vez online antes de usar offline.
+O armazenamento é local; exportar cópias JSON regularmente.
+CSV de jogos abre no Excel. PDF através da impressão do navegador.
+O cronómetro é manual e deve ser pausado nas interrupções.
+Não há sincronização entre dispositivos.
+O ícone é genérico, não o emblema oficial.
+
+SEGURANÇA
+---------
+A autenticação corre no próprio browser (PBKDF2-HMAC-SHA256 com salt).
+É adequada para impedir acessos casuais ao tablet, mas, por ser uma
+aplicação estática, não oferece a garantia de um servidor: quem tiver
+conhecimentos técnicos e acesso ao dispositivo pode contorná-la.
+Os utilizadores e as palavras-passe (hashes) ficam guardados no
+armazenamento local de cada dispositivo, pelo que gerir utilizadores
+num iPad não os replica automaticamente nos restantes.
